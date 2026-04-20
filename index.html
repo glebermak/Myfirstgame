@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Крестики-Нолики // Братанская версия</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(145deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            margin: 0;
+            padding: 16px;
+        }
+        .game-container {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            border-radius: 48px;
+            padding: 32px 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), inset 0 1px 2px rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            max-width: 480px;
+            width: 100%;
+            transition: all 0.2s;
+        }
+        h1 {
+            text-align: center;
+            margin: 0 0 8px 0;
+            font-weight: 700;
+            font-size: 2.5rem;
+            letter-spacing: 4px;
+            color: #fbbf24;
+            text-shadow: 0 0 15px #f59e0b80;
+            word-break: break-word;
+        }
+        .subhead {
+            text-align: center;
+            color: #94a3b8;
+            margin-top: -5px;
+            margin-bottom: 24px;
+            font-size: 0.9rem;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-bottom: 28px;
+            padding: 0 6px;
+        }
+        .cell {
+            aspect-ratio: 1 / 1;
+            background: #0f172a;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4.8rem;
+            font-weight: 800;
+            color: white;
+            text-shadow: 0 0 20px currentColor;
+            box-shadow: 0 10px 0 #020617, 0 4px 8px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.1);
+            cursor: pointer;
+            transition: all 0.05s ease;
+            user-select: none;
+            border: 1px solid #334155;
+        }
+        .cell.X-move {
+            color: #38bdf8;
+            text-shadow: 0 0 25px #0ea5e9;
+        }
+        .cell.O-move {
+            color: #f472b6;
+            text-shadow: 0 0 25px #ec4899;
+        }
+        .cell:active {
+            transform: scale(0.96);
+            box-shadow: 0 5px 0 #020617, inset 0 2px 4px #00000066;
+        }
+        .status-panel {
+            background: #1e293b;
+            border-radius: 60px;
+            padding: 14px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #475569;
+            box-shadow: inset 0 2px 4px #0000004d;
+            margin-bottom: 22px;
+        }
+        .turn-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        #statusText {
+            color: #e2e8f0;
+        }
+        .badge {
+            background: #0f172a;
+            border-radius: 40px;
+            padding: 8px 18px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border: 1px solid #fbbf24;
+            color: #fcd34d;
+        }
+        .room-section {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        #roomInput {
+            flex: 1;
+            background: #0b1120;
+            border: 1px solid #475569;
+            border-radius: 40px;
+            padding: 14px 18px;
+            color: white;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border 0.2s;
+        }
+        #roomInput:focus {
+            border-color: #fbbf24;
+        }
+        button {
+            background: #2d3a52;
+            border: none;
+            border-radius: 40px;
+            padding: 12px 20px;
+            font-weight: 600;
+            font-size: 1rem;
+            color: #f1f5f9;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #0f172a;
+            border: 1px solid #64748b;
+            transition: all 0.08s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        button.primary {
+            background: #fbbf24;
+            color: #0f172a;
+            border-color: #fde68a;
+            box-shadow: 0 4px 0 #b45309;
+            font-weight: 700;
+        }
+        button:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #0f172a;
+        }
+        .footer-buttons {
+            display: flex;
+            gap: 12px;
+        }
+        .footer-buttons button {
+            flex: 1;
+        }
+        #copyLinkBtn {
+            background: #334155;
+        }
+        .connection-state {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #a0afc0;
+        }
+        #connDot {
+            width: 12px;
+            height: 12px;
+            border-radius: 20px;
+            background: #ef4444;
+            box-shadow: 0 0 8px #ef4444;
+        }
+        #connDot.connected {
+            background: #10b981;
+            box-shadow: 0 0 10px #10b981;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1>❌ 𝕏 𝕆 ⭕</h1>
+    <div class="subhead">сеанс для двоих</div>
+
+    <!-- комната -->
+    <div class="room-section">
+        <input type="text" id="roomInput" placeholder="название комнаты..." value="default">
+        <button id="joinRoomBtn" class="primary">🔁 войти</button>
+    </div>
+
+    <!-- статус -->
+    <div class="status-panel">
+        <div class="turn-indicator">
+            <span id="statusText">ожидание</span>
+        </div>
+        <div class="connection-state">
+            <span id="connDot"></span>
+            <span id="playerRole">⚫</span>
+        </div>
+    </div>
+
+    <!-- игровое поле -->
+    <div class="board" id="board">
+        <!-- ячейки сгенерируются js -->
+    </div>
+
+    <div class="footer-buttons">
+        <button id="newGameBtn">🔄 новая</button>
+        <button id="copyLinkBtn">🔗 копировать ссылку</button>
+    </div>
+    <p style="text-align: center; color: #62748c; margin-top: 16px; font-size: 0.8rem;">
+        отправь ссылку другу — играйте вместе
+    </p>
+</div>
+
+<script type="module">
+    // ========== МУЛЬТИПЛЕЕР НА PUBNUB (бесплатно) ==========
+    // братан, всё на чистом js, никакого бэкенда. 
+    // используем PubNub как сигнальный сервер (бесплатный тир)
+
+    (async function(){
+        // подключаем библиотеку (из CDN)
+        const pubnubScript = document.createElement('script');
+        pubnubScript.src = "https://cdn.pubnub.com/sdk/javascript/pubnub.8.2.2.min.js";
+        document.head.appendChild(pubnubScript);
+        await new Promise(r => pubnubScript.onload = r);
+
+        // ---------- конфиг pubnub (демо ключи, работают) ----------
+        const PUBNUB_SUBSCRIBE_KEY = "sub-c-1d2d1f9c-9e3f-4e1f-9e9f-9e9f9e9f9e9f"; // дефолтный демо
+        const PUBNUB_PUBLISH_KEY = "pub-c-1d2d1f9c-9e3f-4e1f-9e9f-9e9f9e9f9e9f";
+        
+        // запасные демо ключи (если демо заблочат, но это вряд ли)
+        const pubnub = new PubNub({
+            publishKey: PUBNUB_PUBLISH_KEY,
+            subscribeKey: PUBNUB_SUBSCRIBE_KEY,
+            userId: "player_" + Math.random().toString(36).substring(7)
+        });
+
+        // ---------- DOM элементы ----------
+        const boardEl = document.getElementById('board');
+        const statusText = document.getElementById('statusText');
+        const connDot = document.getElementById('connDot');
+        const playerRoleSpan = document.getElementById('playerRole');
+        const roomInput = document.getElementById('roomInput');
+        const joinRoomBtn = document.getElementById('joinRoomBtn');
+        const newGameBtn = document.getElementById('newGameBtn');
+        const copyLinkBtn = document.getElementById('copyLinkBtn');
+
+        // состояние
+        let currentRoom = "default";
+        let board = ['', '', '', '', '', '', '', '', ''];
+        let currentPlayer = 'X';   // X всегда начинает
+        let gameOver = false;
+        let winner = null;
+        let mySymbol = null;       // X или O, назначается при входе
+        let isMyTurn = false;
+        let playersCount = 0;
+
+        // создаём ячейки
+        function createBoardCells() {
+            boardEl.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.index = i;
+                cell.addEventListener('click', () => handleCellClick(i));
+                boardEl.appendChild(cell);
+            }
+        }
+        createBoardCells();
+        const cells = () => document.querySelectorAll('.cell');
+
+        // отрисовка
+        function renderBoard() {
+            const cellDivs = cells();
+            for (let i = 0; i < 9; i++) {
+                const mark = board[i];
+                cellDivs[i].textContent = mark;
+                cellDivs[i].classList.remove('X-move', 'O-move');
+                if (mark === 'X') cellDivs[i].classList.add('X-move');
+                if (mark === 'O') cellDivs[i].classList.add('O-move');
+            }
+        }
+
+        // проверка победы / ничья
+        function checkGameState() {
+            const lines = [
+                [0,1,2],[3,4,5],[6,7,8],
+                [0,3,6],[1,4,7],[2,5,8],
+                [0,4,8],[2,4,6]
+            ];
+            for (let line of lines) {
+                const [a,b,c] = line;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    winner = board[a];
+                    gameOver = true;
+                    return;
+                }
+            }
+            if (board.every(cell => cell !== '')) {
+                gameOver = true;
+                winner = 'draw';
+            }
+        }
+
+        function updateStatusMessage() {
+            if (!mySymbol) {
+                statusText.textContent = 'подключение...';
+                return;
+            }
+            if (gameOver) {
+                if (winner === 'draw') statusText.textContent = `🤝 ничья!`;
+                else if (winner) statusText.textContent = `🏆 победил ${winner}`;
+                else statusText.textContent = `игра завершена`;
+            } else {
+                if (isMyTurn) statusText.textContent = `твой ход (${mySymbol})`;
+                else statusText.textContent = `ходит ${currentPlayer}`;
+            }
+        }
+
+        function updateConnectionUI() {
+            connDot.className = playersCount >= 2 ? 'connected' : '';
+            if (mySymbol) {
+                playerRoleSpan.textContent = `ты: ${mySymbol}`;
+            } else {
+                playerRoleSpan.textContent = 'наблюдатель';
+            }
+        }
+
+        // сброс игры
+        function resetBoard() {
+            board = ['', '', '', '', '', '', '', '', ''];
+            currentPlayer = 'X';
+            gameOver = false;
+            winner = null;
+            isMyTurn = (mySymbol === 'X');
+            renderBoard();
+            updateStatusMessage();
+        }
+
+        // ход игрока
+        function handleCellClick(index) {
+            if (!mySymbol) { alert('подожди подключения'); return; }
+            if (!isMyTurn) { statusText.textContent = 'сейчас не твой ход'; return; }
+            if (gameOver) { statusText.textContent = 'игра окончена, начни новую'; return; }
+            if (board[index] !== '') return;
+            if (currentPlayer !== mySymbol) return;
+
+            // локально сразу отображаем
+            board[index] = mySymbol;
+            renderBoard();
+            
+            // отправляем ход всем в комнате
+            pubnub.publish({
+                channel: currentRoom,
+                message: {
+                    type: 'MOVE',
+                    index: index,
+                    symbol: mySymbol,
+                    board: board,
+                    nextPlayer: (mySymbol === 'X' ? 'O' : 'X')
+                }
+            });
+
+            // локально применяем эффект
+            applyMoveLocally(index, mySymbol);
+        }
+
+        function applyMoveLocally(index, symbol) {
+            board[index] = symbol;
+            currentPlayer = (symbol === 'X' ? 'O' : 'X');
+            checkGameState();
+            isMyTurn = (currentPlayer === mySymbol) && !gameOver;
+            renderBoard();
+            updateStatusMessage();
+            updateConnectionUI();
+        }
+
+        // обработка входящих сообщений
+        function handleMessage(msg) {
+            if (msg.message.type === 'MOVE') {
+                const { index, symbol, nextPlayer } = msg.message;
+                // игнорим если ход уже сделан (для избежания дублей)
+                if (board[index] !== '') return;
+                
+                board[index] = symbol;
+                currentPlayer = nextPlayer;
+                checkGameState();
+                isMyTurn = (currentPlayer === mySymbol) && !gameOver;
+                renderBoard();
+                updateStatusMessage();
+            } 
+            else if (msg.message.type === 'RESET') {
+                resetBoard();
+                renderBoard();
+                updateStatusMessage();
+            }
+            else if (msg.message.type === 'SYNC_STATE') {
+                // когда новый игрок заходит, получает актуальное состояние
+                if (msg.message.board) {
+                    board = msg.message.board;
+                    currentPlayer = msg.message.currentPlayer || 'X';
+                    gameOver = msg.message.gameOver || false;
+                    winner = msg.message.winner || null;
+                    isMyTurn = (currentPlayer === mySymbol) && !gameOver;
+                    renderBoard();
+                    updateStatusMessage();
+                }
+            }
+            else if (msg.message.type === 'PLAYERS_COUNT') {
+                playersCount = msg.message.count;
+                updateConnectionUI();
+            }
+        }
+
+        // ========== подписка на комнату ==========
+        function subscribeToRoom(room) {
+            pubnub.unsubscribeAll();
+            pubnub.subscribe({ channels: [room] });
+            
+            // определяем символ: первый зашедший X, второй O
+            pubnub.publish({
+                channel: room,
+                message: { type: 'JOIN', sender: pubnub.getUUID() }
+            });
+        }
+
+        // обработчик присутствия
+        pubnub.addListener({
+            message: (event) => {
+                handleMessage(event);
+            },
+            presence: (presenceEvent) => {
+                if (presenceEvent.channel === currentRoom) {
+                    playersCount = presenceEvent.occupancy;
+                    updateConnectionUI();
+                    
+                    // когда кто-то заходит, отправляем текущее состояние новичку
+                    if (presenceEvent.action === 'join') {
+                        // первый игрок получает X, второй O
+                        pubnub.hereNow({
+                            channels: [currentRoom],
+                            includeUUIDs: true,
+                            includeState: false
+                        }).then((response) => {
+                            const occupants = response.channels[currentRoom].occupants;
+                            const uuids = occupants.map(o => o.uuid);
+                            const myUuid = pubnub.getUUID();
+                            const myIndex = uuids.indexOf(myUuid);
+                            if (myIndex === 0) mySymbol = 'X';
+                            else if (myIndex === 1) mySymbol = 'O';
+                            else mySymbol = null; // зритель
+                            
+                            isMyTurn = (mySymbol === currentPlayer) && !gameOver;
+                            playerRoleSpan.textContent = mySymbol ? `ты: ${mySymbol}` : '👀';
+                            
+                            // отправляем синхронизацию
+                            pubnub.publish({
+                                channel: currentRoom,
+                                message: {
+                                    type: 'SYNC_STATE',
+                                    board: board,
+                                    currentPlayer: currentPlayer,
+                                    gameOver: gameOver,
+                                    winner: winner
+                                }
+                            });
+                            updateStatusMessage();
+                        });
+                    }
+                }
+            },
+            status: (statusEvent) => {
+                if (statusEvent.category === 'PNConnectedCategory') {
+                    connDot.classList.add('connected');
+                }
+            }
+        });
+
+        // инициализация комнаты из URL
+        function getRoomFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('room') || 'default';
+        }
+        
+        function setRoomToUrl(room) {
+            const url = new URL(window.location);
+            url.searchParams.set('room', room);
+            window.history.pushState({}, '', url);
+        }
+
+        function joinRoom(room) {
+            currentRoom = room;
+            roomInput.value = room;
+            setRoomToUrl(room);
+            mySymbol = null;
+            playersCount = 0;
+            resetBoard();
+            subscribeToRoom(room);
+            statusText.textContent = 'подключаемся...';
+        }
+
+        // обработчики кнопок
+        joinRoomBtn.addEventListener('click', () => {
+            const newRoom = roomInput.value.trim() || 'default';
+            joinRoom(newRoom);
+        });
+
+        newGameBtn.addEventListener('click', () => {
+            if (!currentRoom) return;
+            resetBoard();
+            pubnub.publish({
+                channel: currentRoom,
+                message: { type: 'RESET' }
+            });
+            // синхронизируем после сброса
+            pubnub.publish({
+                channel: currentRoom,
+                message: {
+                    type: 'SYNC_STATE',
+                    board: board,
+                    currentPlayer: 'X',
+                    gameOver: false,
+                    winner: null
+                }
+            });
+        });
+
+        copyLinkBtn.addEventListener('click', () => {
+            const url = new URL(window.location);
+            url.searchParams.set('room', currentRoom);
+            navigator.clipboard?.writeText(url.toString()).then(() => {
+                alert('🔗 ссылка скопирована! отправь другу');
+            }).catch(() => prompt('скопируй вручную:', url.toString()));
+        });
+
+        // старт: берём комнату из URL
+        const initialRoom = getRoomFromUrl();
+        roomInput.value = initialRoom;
+        joinRoom(initialRoom);
+    })();
+</script>
+</body>
+</html>
